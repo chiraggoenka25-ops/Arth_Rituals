@@ -10,31 +10,103 @@ import { supabase } from '@/lib/supabase';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, cartTotal, clearCart } = useCart();
-  const [formData, setFormData] = useState({ name: '', phone: '', city: '', locality: '' });
+  const [formData, setFormData] = useState({
+    fullName: '',
+    phoneNumber: '',
+    addressLine1: '',
+    areaOrLocality: '',
+    city: '',
+    state: '',
+    pincode: '',
+    orderNote: ''
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    const trimmed = {
+      fullName: formData.fullName.trim(),
+      phoneNumber: formData.phoneNumber.trim().replace(/\D/g, ''),
+      addressLine1: formData.addressLine1.trim(),
+      areaOrLocality: formData.areaOrLocality.trim(),
+      city: formData.city.trim(),
+      state: formData.state.trim(),
+      pincode: formData.pincode.trim(),
+    };
+
+    if (!trimmed.fullName) newErrors.fullName = 'Full name is required';
+    if (!trimmed.phoneNumber) {
+      newErrors.phoneNumber = 'Phone number is required';
+    } else if (trimmed.phoneNumber.length < 10) {
+      newErrors.phoneNumber = 'Enter a valid phone number';
+    }
+    if (!trimmed.addressLine1) newErrors.addressLine1 = 'Address is required';
+    if (!trimmed.areaOrLocality) newErrors.areaOrLocality = 'Area/Locality is required';
+    if (!trimmed.city) newErrors.city = 'City is required';
+    if (!trimmed.state) newErrors.state = 'State is required';
+    if (!trimmed.pincode) {
+      newErrors.pincode = 'Pincode is required';
+    } else if (!/^\d{6}$/.test(trimmed.pincode)) {
+      newErrors.pincode = 'Enter a valid 6-digit pincode';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const isFormValid = () => {
+    return (
+      formData.fullName.trim() !== '' &&
+      formData.phoneNumber.trim().length >= 10 &&
+      formData.addressLine1.trim() !== '' &&
+      formData.areaOrLocality.trim() !== '' &&
+      formData.city.trim() !== '' &&
+      formData.state.trim() !== '' &&
+      /^\d{6}$/.test(formData.pincode.trim())
+    );
+  };
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
+    if (!validateForm()) return;
     
     setIsSubmitting(true);
+    setCheckoutError(null);
 
     try {
+      if (!supabase) {
+        throw new Error('Supabase client not initialized. Check your environment variables.');
+      }
+
       // 1. Create the order in Supabase
       const { data: orderData, error: orderError } = await (supabase as any)
         .from('orders')
         .insert({
-          customer_name: formData.name,
-          phone_number: formData.phone,
-          city: formData.city,
-          locality: formData.locality,
+          customer_name: formData.fullName.trim(),
+          phone_number: formData.phoneNumber.trim(),
+          address_line1: formData.addressLine1.trim(),
+          area_locality: formData.areaOrLocality.trim(),
+          city: formData.city.trim(),
+          state: formData.state.trim(),
+          pincode: formData.pincode.trim(),
+          order_note: formData.orderNote.trim() || null,
           total_amount: cartTotal,
           status: 'pending'
         })
         .select()
         .single();
 
-      if (orderError) throw orderError;
+      if (orderError) {
+        console.error('CRITICAL: Order Save Error:', orderError);
+        throw new Error(`Order Save Failed: ${orderError.message}`);
+      }
+
+      if (!orderData) {
+        throw new Error('Order was created but no data was returned.');
+      }
 
       // 2. Create order items
       const orderItems = cart.map(item => ({
@@ -49,30 +121,45 @@ export default function CartPage() {
         .from('order_items')
         .insert(orderItems);
 
-      if (itemsError) throw itemsError;
+      if (itemsError) {
+        console.error('CRITICAL: Items Save Error:', itemsError);
+        throw new Error(`Items Save Failed: ${itemsError.message}`);
+      }
 
       // 3. Construct WhatsApp Message
       const itemsList = cart.map(item => `- ${item.name} x${item.quantity}`).join('\n');
       const message = `Hi ARTH, I want to place an order:\n\n` +
         `${itemsList}\n\n` +
-        `Total: ₹${cartTotal}\n` +
-        `Name: ${formData.name}\n` +
-        `Phone: ${formData.phone}\n\n` +
+        `Total: ₹${cartTotal}\n\n` +
+        `Customer Details:\n` +
+        `Name: ${formData.fullName.trim()}\n` +
+        `Phone: ${formData.phoneNumber.trim()}\n` +
+        `Address: ${formData.addressLine1.trim()}, ${formData.areaOrLocality.trim()}, ${formData.city.trim()}, ${formData.state.trim()} - ${formData.pincode.trim()}\n\n` +
+        (formData.orderNote.trim() ? `Note: ${formData.orderNote.trim()}\n\n` : '') +
         `Please confirm my order.`;
 
       const whatsappUrl = `https://wa.me/919942528803?text=${encodeURIComponent(message)}`;
 
       // 4. Redirect to WhatsApp
-      window.open(whatsappUrl, '_blank');
+      window.location.href = whatsappUrl;
       
-      // 5. Clear cart and reset form
+      // 5. Clear cart and reset form (Optional, as redirect leaves the page, but good practice)
       clearCart();
-      setFormData({ name: '', phone: '', city: '', locality: '' });
+      setFormData({
+        fullName: '',
+        phoneNumber: '',
+        addressLine1: '',
+        areaOrLocality: '',
+        city: '',
+        state: '',
+        pincode: '',
+        orderNote: ''
+      });
       setIsSubmitting(false);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Checkout error:', error);
-      alert('There was an error processing your order. Please try again.');
+      setCheckoutError(error.message || 'There was an error processing your order. Please try again.');
       setIsSubmitting(false);
     }
   };
@@ -192,62 +279,135 @@ export default function CartPage() {
                   Delivery Details <div className="h-[1px] w-full bg-brand-beige/30"></div>
                </h4>
                
-               <div className="relative">
-                 <User className="absolute left-4 top-4 text-brand-brown/40" size={16} />
-                 <input
-                   required
-                   type="text"
-                   placeholder="Full Name"
-                   value={formData.name}
-                   onChange={e => setFormData({...formData, name: e.target.value})}
-                   className="w-full pl-12 pr-4 py-4 bg-brand-paper/30 border border-brand-beige/50 text-sm outline-none focus:border-brand-brown transition-colors"
-                 />
-               </div>
+                <div className="space-y-6">
+                  <div className="relative">
+                    <User className="absolute left-4 top-4 text-brand-brown/40" size={16} />
+                    <input
+                      type="text"
+                      placeholder="Full Name"
+                      value={formData.fullName}
+                      onChange={e => {
+                        setFormData({...formData, fullName: e.target.value});
+                        if (errors.fullName) setErrors({...errors, fullName: ''});
+                      }}
+                      className={`w-full pl-12 pr-4 py-4 bg-brand-paper/30 border ${errors.fullName ? 'border-red-400' : 'border-brand-beige/50'} text-sm outline-none focus:border-brand-brown transition-colors`}
+                    />
+                    {errors.fullName && <p className="text-[10px] text-red-500 mt-1 font-bold">{errors.fullName}</p>}
+                  </div>
 
-               <div className="relative">
-                 <Phone className="absolute left-4 top-4 text-brand-brown/40" size={16} />
-                 <input
-                   required
-                   type="tel"
-                   placeholder="Phone Number"
-                   value={formData.phone}
-                   onChange={e => setFormData({...formData, phone: e.target.value})}
-                   className="w-full pl-12 pr-4 py-4 bg-brand-paper/30 border border-brand-beige/50 text-sm outline-none focus:border-brand-brown transition-colors"
-                 />
-               </div>
+                  <div className="relative">
+                    <Phone className="absolute left-4 top-4 text-brand-brown/40" size={16} />
+                    <input
+                      type="tel"
+                      placeholder="Phone Number"
+                      value={formData.phoneNumber}
+                      onChange={e => {
+                        setFormData({...formData, phoneNumber: e.target.value});
+                        if (errors.phoneNumber) setErrors({...errors, phoneNumber: ''});
+                      }}
+                      className={`w-full pl-12 pr-4 py-4 bg-brand-paper/30 border ${errors.phoneNumber ? 'border-red-400' : 'border-brand-beige/50'} text-sm outline-none focus:border-brand-brown transition-colors`}
+                    />
+                    {errors.phoneNumber && <p className="text-[10px] text-red-500 mt-1 font-bold">{errors.phoneNumber}</p>}
+                  </div>
 
-               <div className="grid grid-cols-2 gap-6">
                   <div className="relative">
                     <MapPin className="absolute left-4 top-4 text-brand-brown/40" size={16} />
                     <input
-                      required
                       type="text"
-                      placeholder="City"
-                      value={formData.city}
-                      onChange={e => setFormData({...formData, city: e.target.value})}
-                      className="w-full pl-12 pr-4 py-4 bg-brand-paper/30 border border-brand-beige/50 text-sm outline-none focus:border-brand-brown transition-colors"
+                      placeholder="Address Line 1"
+                      value={formData.addressLine1}
+                      onChange={e => {
+                        setFormData({...formData, addressLine1: e.target.value});
+                        if (errors.addressLine1) setErrors({...errors, addressLine1: ''});
+                      }}
+                      className={`w-full pl-12 pr-4 py-4 bg-brand-paper/30 border ${errors.addressLine1 ? 'border-red-400' : 'border-brand-beige/50'} text-sm outline-none focus:border-brand-brown transition-colors`}
                     />
+                    {errors.addressLine1 && <p className="text-[10px] text-red-500 mt-1 font-bold">{errors.addressLine1}</p>}
                   </div>
+
                   <div className="relative">
                     <input
-                      required
                       type="text"
-                      placeholder="Locality"
-                      value={formData.locality}
-                      onChange={e => setFormData({...formData, locality: e.target.value})}
-                      className="w-full px-4 py-4 bg-brand-paper/30 border border-brand-beige/50 text-sm outline-none focus:border-brand-brown transition-colors"
+                      placeholder="Area / Locality"
+                      value={formData.areaOrLocality}
+                      onChange={e => {
+                        setFormData({...formData, areaOrLocality: e.target.value});
+                        if (errors.areaOrLocality) setErrors({...errors, areaOrLocality: ''});
+                      }}
+                      className={`w-full px-4 py-4 bg-brand-paper/30 border ${errors.areaOrLocality ? 'border-red-400' : 'border-brand-beige/50'} text-sm outline-none focus:border-brand-brown transition-colors`}
+                    />
+                    {errors.areaOrLocality && <p className="text-[10px] text-red-500 mt-1 font-bold">{errors.areaOrLocality}</p>}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="City"
+                        value={formData.city}
+                        onChange={e => {
+                          setFormData({...formData, city: e.target.value});
+                          if (errors.city) setErrors({...errors, city: ''});
+                        }}
+                        className={`w-full px-4 py-4 bg-brand-paper/30 border ${errors.city ? 'border-red-400' : 'border-brand-beige/50'} text-sm outline-none focus:border-brand-brown transition-colors`}
+                      />
+                      {errors.city && <p className="text-[10px] text-red-500 mt-1 font-bold">{errors.city}</p>}
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="State"
+                        value={formData.state}
+                        onChange={e => {
+                          setFormData({...formData, state: e.target.value});
+                          if (errors.state) setErrors({...errors, state: ''});
+                        }}
+                        className={`w-full px-4 py-4 bg-brand-paper/30 border ${errors.state ? 'border-red-400' : 'border-brand-beige/50'} text-sm outline-none focus:border-brand-brown transition-colors`}
+                      />
+                      {errors.state && <p className="text-[10px] text-red-500 mt-1 font-bold">{errors.state}</p>}
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="Pincode"
+                      maxLength={6}
+                      value={formData.pincode}
+                      onChange={e => {
+                        setFormData({...formData, pincode: e.target.value});
+                        if (errors.pincode) setErrors({...errors, pincode: ''});
+                      }}
+                      className={`w-full px-4 py-4 bg-brand-paper/30 border ${errors.pincode ? 'border-red-400' : 'border-brand-beige/50'} text-sm outline-none focus:border-brand-brown transition-colors`}
+                    />
+                    {errors.pincode && <p className="text-[10px] text-red-500 mt-1 font-bold">{errors.pincode}</p>}
+                  </div>
+
+                  <div className="relative">
+                    <textarea
+                      placeholder="Order Note (Optional)"
+                      value={formData.orderNote}
+                      onChange={e => setFormData({...formData, orderNote: e.target.value})}
+                      className="w-full px-4 py-4 bg-brand-paper/30 border border-brand-beige/50 text-sm outline-none focus:border-brand-brown transition-colors min-h-[100px] resize-none"
                     />
                   </div>
-               </div>
+                </div>
 
-               <button
-                disabled={isSubmitting}
-                className="btn-primary w-full py-5 flex items-center justify-center gap-4 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden mt-12"
-               >
-                 <span className="relative z-10 flex items-center gap-4 uppercase font-black tracking-[0.2em] text-[11px]">
-                   {isSubmitting ? 'Processing Ritual...' : 'Checkout via WhatsApp'} <MessageCircle size={18} />
-                 </span>
-               </button>
+                {checkoutError && (
+                  <div className="p-4 bg-red-50 border border-red-100 text-red-600 text-xs font-bold uppercase tracking-wider text-center">
+                    {checkoutError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !isFormValid()}
+                  className={`btn-primary w-full py-5 flex items-center justify-center gap-4 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden mt-12 ${(!isFormValid() || isSubmitting) ? 'opacity-50 cursor-not-allowed grayscale' : ''}`}
+                >
+                  <span className="relative z-10 flex items-center gap-4 uppercase font-black tracking-[0.2em] text-[11px]">
+                    {isSubmitting ? 'Processing Ritual...' : 'Checkout via WhatsApp'} <MessageCircle size={18} />
+                  </span>
+                </button>
             </form>
 
             <p className="text-[9px] uppercase tracking-widest text-center mt-12 text-brand-soft-brown font-black opacity-30 leading-relaxed">

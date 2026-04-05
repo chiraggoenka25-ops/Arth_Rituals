@@ -46,30 +46,42 @@ export interface Database {
           id: string
           customer_name: string
           phone_number: string
-          city: string | null
-          locality: string | null
+          address_line1: string
+          area_locality: string
+          city: string
+          state: string
+          pincode: string
+          order_note: string | null
           total_amount: number
-          status: string | null
+          status: string
           created_at: string
         }
         Insert: {
           id?: string
           customer_name: string
           phone_number: string
-          city?: string | null
-          locality?: string | null
+          address_line1: string
+          area_locality: string
+          city: string
+          state: string
+          pincode: string
+          order_note?: string | null
           total_amount: number
-          status?: string | null
+          status?: string
           created_at?: string
         }
         Update: {
           id?: string
           customer_name?: string
           phone_number?: string
-          city?: string | null
-          locality?: string | null
+          address_line1?: string
+          area_locality?: string
+          city?: string
+          state?: string
+          pincode?: string
+          order_note?: string | null
           total_amount?: number
-          status?: string | null
+          status?: string
           created_at?: string
         }
       }

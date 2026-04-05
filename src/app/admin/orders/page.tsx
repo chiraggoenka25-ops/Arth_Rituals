@@ -144,7 +144,20 @@ export default function AdminOrdersPage() {
                              </h4>
                              <div className="space-y-6 bg-white p-6 border border-brand-beige/20 shadow-sm">
                                 <p className="text-sm font-bold text-brand-brown flex items-center gap-4"><Phone size={14} className="opacity-40" /> {order.phone_number}</p>
-                                <p className="text-sm font-bold text-brand-brown flex items-center gap-4 items-start leading-relaxed leading-relaxed"><MapPin size={14} className="opacity-40 mt-1" /> {order.locality}, {order.city}</p>
+                                <div className="text-sm font-bold text-brand-brown flex items-start gap-4 leading-relaxed">
+                                   <MapPin size={14} className="opacity-40 mt-1 flex-shrink-0" />
+                                   <div>
+                                      <p>{order.address_line1}</p>
+                                      <p>{order.area_locality}</p>
+                                      <p>{order.city}, {order.state} - {order.pincode}</p>
+                                   </div>
+                                </div>
+                                {order.order_note && (
+                                   <div className="pt-4 border-t border-brand-beige/10">
+                                      <p className="text-[10px] uppercase font-black tracking-widest text-brand-gold opacity-60 mb-2">Order Note</p>
+                                      <p className="text-xs text-brand-soft-brown italic leading-relaxed">"{order.order_note}"</p>
+                                   </div>
+                                )}
                              </div>
                           </div>
 
