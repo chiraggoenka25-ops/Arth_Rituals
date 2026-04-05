@@ -183,8 +183,8 @@ export default function AdminOrdersPage() {
                           <h4 className="text-[10px] uppercase tracking-widest font-black text-brand-gold opacity-60 mb-10 flex items-center gap-4">
                              <Package size={12} /> Manifest / Products <div className="h-[1px] w-full bg-brand-beige/30"></div>
                           </h4>
-                          <div className="bg-white border border-brand-beige/20 shadow-sm overflow-hidden">
-                             <table className="w-full text-left">
+                          <div className="bg-white border border-brand-beige/20 shadow-sm overflow-x-auto">
+                             <table className="min-w-[600px] w-full text-left">
                                 <thead className="bg-brand-paper/30 border-b border-brand-beige/20">
                                    <tr>
                                       <th className="p-6 text-[9px] uppercase font-black tracking-widest text-brand-soft-brown">Design</th>

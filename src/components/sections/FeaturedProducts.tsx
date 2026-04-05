@@ -14,7 +14,7 @@ const fallbackProducts: Product[] = [
   {
     id: "1",
     name: "Santara Shea Bar",
-    description: "Crafted with pure orange and rich shea butter for a fresh, nourishing cleanse.",
+    description: "Crafted with pure orange and organic shea butter for a fresh, nourishing cleanse.",
     image_url: "/images/user_santara_2.jpg",
     price: 180,
     category: "soap",
@@ -47,6 +47,26 @@ const fallbackProducts: Product[] = [
     description: "A refreshing bar designed to cool, cleanse, and revive your skin.",
     image_url: "/images/user_grapes.jpg",
     price: 150,
+    category: "soap",
+    is_active: true,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: "5",
+    name: "Golden Silk Bar",
+    description: "A luxurious handcrafted bar inspired by glow, care, and everyday self-ritual.",
+    image_url: "/images/user_grapes.jpg",
+    price: 180,
+    category: "soap",
+    is_active: true,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: "6",
+    name: "Terra Glow Bar",
+    description: "A warm earthy bar with a premium handcrafted feel for daily skincare rituals.",
+    image_url: "/images/user_grapes.jpg",
+    price: 180,
     category: "soap",
     is_active: true,
     created_at: new Date().toISOString()

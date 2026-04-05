@@ -24,10 +24,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
 
   useEffect(() => {
-    // TEMPORARY BYPASS FOR PREVIEW
-    setLoading(false);
-    
-    /* 
     async function checkUser() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -47,7 +43,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     });
 
     return () => subscription.unsubscribe();
-    */
   }, [router, pathname]);
 
   if (pathname === '/admin/login') {

@@ -52,14 +52,13 @@ export default function CartPage() {
       if (itemsError) throw itemsError;
 
       // 3. Construct WhatsApp Message
-      const message = `*NEW ORDER FROM ARTH*\n\n` +
-        `*Customer Details:*\n` +
+      const itemsList = cart.map(item => `- ${item.name} x${item.quantity}`).join('\n');
+      const message = `Hi ARTH, I want to place an order:\n\n` +
+        `${itemsList}\n\n` +
+        `Total: ₹${cartTotal}\n` +
         `Name: ${formData.name}\n` +
-        `Phone: ${formData.phone}\n` +
-        `Address: ${formData.locality}, ${formData.city}\n\n` +
-        `*Products:*\n` +
-        cart.map(item => `- ${item.name} x ${item.quantity} (₹${item.price * item.quantity})`).join('\n') +
-        `\n\n*Total Amount: ₹${cartTotal}*`;
+        `Phone: ${formData.phone}\n\n` +
+        `Please confirm my order.`;
 
       const whatsappUrl = `https://wa.me/919942528803?text=${encodeURIComponent(message)}`;
 
