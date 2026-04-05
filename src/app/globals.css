@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --color-highlight: #d4af37;
+  --color-secondary: #f5f5dc;
+  --color-accent: #8b4513;
+  --color-text-secondary: #a0522d;
+  
+  --color-foreground: #2d241e;
+  --color-background: #fdfcf9;
+  
+  --color-brand-beige: #f5f5dc;
+  --color-brand-cream: #fffdd0;
+  --color-brand-brown: #8b4513;
+  --color-brand-soft-brown: #a0522d;
+  --color-brand-dark-brown: #5d2e0c;
+  --color-brand-gold: #d4af37;
+  --color-brand-paper: #f9f7f2;
+}
+
+:root {
+  --background: #fdfcf9;
+  --foreground: #2d241e;
+  --primary: #8b4513;
+  --secondary: #f5f5dc;
+  --accent: #d4af37;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-outfit), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-playfair), serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Premium Card Design for Products */
+.luxury-card {
+  @apply bg-white border border-secondary shadow-sm hover:shadow-2xl transition-all duration-700 overflow-hidden relative;
+  border-color: color-mix(in srgb, var(--color-secondary), transparent 80%);
+}
+
+.btn-primary {
+  @apply px-10 py-4 bg-foreground text-background text-xs uppercase tracking-[0.2em] hover:bg-highlight transition-all duration-500 font-bold;
+}
+
+.btn-secondary {
+  @apply px-10 py-4 border text-foreground text-xs uppercase tracking-[0.2em] transition-all duration-500 font-bold;
+  border-color: color-mix(in srgb, var(--color-foreground), transparent 80%);
+}
+
+.btn-secondary:hover {
+  @apply bg-secondary;
+  background-color: color-mix(in srgb, var(--color-secondary), transparent 50%);
+}
+
+.vertical-rl {
+  writing-mode: vertical-rl;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.8s ease-out forwards;
+}
